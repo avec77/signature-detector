@@ -14,3 +14,8 @@ data/kaggle_dataset
 
 # network weights
 yolov8s/yolov8s.pt
+
+# Jupyter / OS junk
+.ipynb_checkpoints/
+.DS_Store
+__MACOSX/
