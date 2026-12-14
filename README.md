@@ -22,6 +22,15 @@ uv sync
 
 Then run the scripts with `uv run python ...`, or activate `.venv` first.
 
+Without uv, install the same pinned versions with pip into a Python 3.12+ environment:
+
+```bash
+pip install -r requirements.txt
+```
+
+`requirements.txt` is generated from `uv.lock`. After changing the dependencies, regenerate it with
+`uv export --format requirements-txt --no-hashes -o requirements.txt`.
+
 ## Detection
 
 ```bash
@@ -52,7 +61,7 @@ How it works:
    the result is sharpened and denoised. This brings photos and colored documents closer
    to the scanned documents the model was trained on.
 2. The model resizes the image so that its shorter side is 640 px and its longer side at
-   most 1280 px, with antialiasing so that thin pen strokes are kept.
+   most 1280 px, with antialiasing.
 3. Signatures are detected, overlapping boxes are reduced by non-maximum suppression
    (IoU 0.3), and the boxes are mapped back to the original image.
 
