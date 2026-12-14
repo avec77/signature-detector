@@ -13,8 +13,8 @@ from signature_detector.preprocessing import (
 )
 
 def preprocess(image: torch.Tensor, 
-    color_w: float = 1.5, darkness_w: float = 1.35, 
-    bckg_treshold: float = 0.3,
+    color_w: float = 1.5, darkness_w: float = 1.3, 
+    bckg_treshold: float = 0.4,
     sigma: float = 1.5, strength: float = 2.0,
     kernel_size: int = 5) -> torch.Tensor:
     """ Preprocesses input image for inference.
