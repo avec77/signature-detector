@@ -2,19 +2,20 @@ import torch
 from torchvision import tv_tensors
 from torchvision.transforms.v2 import functional as F
 
+
 def random_colorization(image: torch.Tensor, blue_probability: float = 0.5) -> torch.Tensor:
-    ''' Randomly colorizes gray-scale imge
-    
-    Parameters: 
+    """ Randomly colorizes gray-scale image
+
+    Parameters:
         image: torch.Tensor
             RGB image with shape (3,H,W) and values in [0,1]
         blue_probability: float
             probability of ink blue color
-    
-    Returns: 
+
+    Returns:
         torch.Tensor
             RGB image with shape (3,H,W) and values in [0,1]
-    '''
+    """
     # Convert RGB image to grayscale
     gray = image.mean(dim=0, keepdim=True)
     # Random light background
@@ -38,22 +39,23 @@ def random_colorization(image: torch.Tensor, blue_probability: float = 0.5) -> t
 
     return gray * bg + (1 - gray) * fg
 
-def make_background_pattern(H: int, W: int) -> torch.Tensor:
-    ''' Creates patterned background for given width and height.
-    
+
+def make_background_pattern(height: int, width: int) -> torch.Tensor:
+    """ Creates patterned background for given width and height.
+
     Parameters:
-        H: int
+        height: int
             Height of the background
-        W: int
+        width: int
             Width of the background
 
     Returns:
         torch.Tensor
             RGB image with shape (3,H,W) and values in [0,1]
-    '''
+    """
 
     yy, xx = torch.meshgrid(
-        torch.arange(H), torch.arange(W), indexing="ij"
+        torch.arange(height), torch.arange(width), indexing="ij"
     )
     xx = xx.float()
     yy = yy.float()
@@ -88,21 +90,21 @@ def make_background_pattern(H: int, W: int) -> torch.Tensor:
 
 
 def add_background_pattern(image: torch.Tensor) -> torch.Tensor:
-    ''' Adds a patterned background to the image.
-    
+    """ Adds a patterned background to the image.
+
     Parameters:
         image: torch.Tensor
             RGB image with shape (3,H,W) and values in [0,1]
-           
-    Returns:           
+
+    Returns:
         torch.Tensor
             RGB image with shape (3,H,W) and values in [0,1]
-    '''
+    """
     # image: (3,H,W), values in [0,1]
     gray = image.mean(dim=0, keepdim=True)   # (1,H,W)
 
-    H, W = gray.shape[-2:]
-    bg = make_background_pattern(H, W)
+    height, width = gray.shape[-2:]
+    bg = make_background_pattern(height, width)
 
     # soft ink mask
     mask = 1 - gray   # 1 = ink, 0 = background
@@ -114,11 +116,17 @@ def add_background_pattern(image: torch.Tensor) -> torch.Tensor:
 
     return tv_tensors.Image(out)
 
-def random_document_crop(image: torch.Tensor, target: dict[str, torch.Tensor], min_scale: float=0.3,
-                         max_scale: float=0.8, max_attempts: int=50, 
-                         positive_only: bool = False) -> tuple[torch.Tensor, dict[str, torch.Tensor]]:
+
+def random_document_crop(
+    image: torch.Tensor,
+    target: dict[str, torch.Tensor],
+    min_scale: float = 0.3,
+    max_scale: float = 0.8,
+    max_attempts: int = 50,
+    positive_only: bool = False,
+) -> tuple[torch.Tensor, dict[str, torch.Tensor]]:
     """ Randomly crops the image and adjusts bounding box accordingly.
-    
+
     Parameters:
         image: torch.Tensor
             RGB image with shape (3,H,W) and values in [0,1]
@@ -131,26 +139,26 @@ def random_document_crop(image: torch.Tensor, target: dict[str, torch.Tensor], m
         max_attempts: int
             Maximum number of attempts to find a valid crop.
         positive_only: bool
-            If True, only return crops that contain at least one bounding box.  
+            If True, only return crops that contain at least one bounding box.
 
     Returns:
         tuple[torch.Tensor, dict[str, torch.Tensor]]
-            Cropped image and adjusted target dictionary.         
+            Cropped image and adjusted target dictionary.
     """
-    H, W = image.shape[-2:]
+    height, width = image.shape[-2:]
     boxes = target["boxes"]
 
     for _ in range(max_attempts):
 
         # Random crop dimensions
-        h = max(1, int(H * torch.empty(1).uniform_(
+        h = max(1, int(height * torch.empty(1).uniform_(
             min_scale, max_scale).item()))
-        w = max(1, int(W * torch.empty(1).uniform_(
+        w = max(1, int(width * torch.empty(1).uniform_(
             min_scale, max_scale).item()))
 
         # Random crop position
-        top = torch.randint(0, H - h + 1, (1,)).item()
-        left = torch.randint(0, W - w + 1, (1,)).item()
+        top = torch.randint(0, height - h + 1, (1,)).item()
+        left = torch.randint(0, width - w + 1, (1,)).item()
 
         bottom = top + h
         right = left + w
@@ -200,7 +208,11 @@ def random_document_crop(image: torch.Tensor, target: dict[str, torch.Tensor], m
     # If no valid crop was found, return original
     return image, target
 
-def colorize_signatures_blue(image: torch.Tensor, target: dict[str, torch.Tensor]) -> tuple[tv_tensors.Image, dict[str, torch.Tensor]]:
+
+def colorize_signatures_blue(
+    image: torch.Tensor,
+    target: dict[str, torch.Tensor],
+) -> tuple[tv_tensors.Image, dict[str, torch.Tensor]]:
     """
     Colorize the whole document with dark ink on a light background,
     then recolor the contents inside signature bounding boxes to blue ink.
@@ -242,4 +254,3 @@ def colorize_signatures_blue(image: torch.Tensor, target: dict[str, torch.Tensor
         out[:, y1:y2, x1:x2] = patch * bg + (1 - patch) * fg_blue
 
     return tv_tensors.Image(out), target
-

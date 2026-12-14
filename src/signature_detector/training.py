@@ -1,10 +1,15 @@
 import torch
 from torchmetrics.detection.mean_ap import MeanAveragePrecision
 
-def train_one_epoch(model: torch.nn.Module, loader: torch.utils.data.DataLoader,
-                    optimizer: torch.optim.Optimizer, device: torch.device) -> tuple[float, dict[str, float]]:
-    ''' Trains the model for one epoch.
-    
+
+def train_one_epoch(
+    model: torch.nn.Module,
+    loader: torch.utils.data.DataLoader,
+    optimizer: torch.optim.Optimizer,
+    device: torch.device,
+) -> tuple[float, dict[str, float]]:
+    """ Trains the model for one epoch.
+
     Parameters:
         model: torch.nn.Module
             The model to train.
@@ -18,7 +23,7 @@ def train_one_epoch(model: torch.nn.Module, loader: torch.utils.data.DataLoader,
     Returns:
         tuple[float, dict[str, float]]
             The average loss and component losses for the epoch.
-    '''
+    """
     model.train()
 
     running_loss = 0.0
@@ -61,10 +66,15 @@ def train_one_epoch(model: torch.nn.Module, loader: torch.utils.data.DataLoader,
 
     return mean_loss, mean_components
 
+
 @torch.inference_mode()
-def validate(model: torch.nn.Module, loader: torch.utils.data.DataLoader, device: torch.device) -> dict[str, torch.Tensor]:
-    ''' Validates the model on the validation dataset.
-    
+def validate(
+    model: torch.nn.Module,
+    loader: torch.utils.data.DataLoader,
+    device: torch.device,
+) -> dict[str, torch.Tensor]:
+    """ Validates the model on the validation dataset.
+
     Parameters:
         model: torch.nn.Module
             The model to validate.
@@ -76,7 +86,7 @@ def validate(model: torch.nn.Module, loader: torch.utils.data.DataLoader, device
     Returns:
         dict[str, torch.Tensor]
             The validation metrics.
-    '''
+    """
     model.eval()
 
     metric = MeanAveragePrecision(

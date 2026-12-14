@@ -1,14 +1,20 @@
+from pathlib import Path
+
+import matplotlib.pyplot as plt
+import torch
 from PIL import Image
 from torchvision.transforms.functional import to_tensor
-import torch
-from pathlib import Path
-import matplotlib.pyplot as plt
 from torchvision.utils import draw_bounding_boxes
 
+
 @torch.inference_mode()
-def predict(model: torch.nn.Module, image_path: str | Path, device: torch.device, 
-            threshold: float = 0.5) -> tuple[torch.Tensor, torch.Tensor, torch.Tensor]:
-    '''
+def predict(
+    model: torch.nn.Module,
+    image_path: str | Path,
+    device: torch.device,
+    threshold: float = 0.5,
+) -> tuple[torch.Tensor, torch.Tensor, torch.Tensor]:
+    """
     Predicts bounding boxes and scores for a single image using the provided model.
 
     Parameters:
@@ -20,7 +26,15 @@ def predict(model: torch.nn.Module, image_path: str | Path, device: torch.device
             The device to run the model on (CPU or GPU).
         threshold: float
             Minimum score threshold for keeping predicted boxes.
-    '''
+
+    Returns:
+        image: torch.Tensor
+            Image on which prediction was performed.
+        boxes: torch.Tensor
+            Predicted bounding boxes.
+        scores: torch.Tensor
+            Confidence scores of the prediction.
+    """
     model.eval()
 
     image = Image.open(image_path).convert("RGB")
@@ -35,10 +49,16 @@ def predict(model: torch.nn.Module, image_path: str | Path, device: torch.device
 
     return image, boxes, scores
 
-def predict_on_directory(model: torch.nn.Module, images_dir: str | Path, device: torch.device,
-                          threshold: float = 0.5) -> dict[str, dict[str, torch.Tensor]]:
-    ''' Predicts bounding boxes and scores for all images in a directory using the provided model.
-    
+
+def predict_on_directory(
+    model: torch.nn.Module,
+    images_dir: str | Path,
+    device: torch.device,
+    threshold: float = 0.5,
+) -> dict[str, dict[str, torch.Tensor]]:
+    """ 
+    Predicts bounding boxes and scores for all images in a directory using the provided model.
+
     Parameters:
         model: torch.nn.Module
             The trained model for prediction.
@@ -52,7 +72,7 @@ def predict_on_directory(model: torch.nn.Module, images_dir: str | Path, device:
         dict[str, dict[str, torch.Tensor]]
             A dictionary where keys are image file names and values are dictionaries containing
             predicted bounding boxes and scores.
-    '''
+    """
     predictions = {}
 
     for path in Path(images_dir).iterdir():
@@ -73,9 +93,16 @@ def predict_on_directory(model: torch.nn.Module, images_dir: str | Path, device:
 
     return predictions
 
-def visualize_bbox(model: torch.nn.Module, image_path: str | Path, device: torch.device, threshold: float=0.5) -> None:
-    ''' Predicts and visualizes bounding boxes on a single image using the provided model.
-    
+
+def visualize_bbox(
+    model: torch.nn.Module,
+    image_path: str | Path,
+    device: torch.device,
+    threshold: float = 0.5,
+) -> None:
+    """ 
+    Predicts and visualizes bounding boxes on a single image using the provided model.
+
     Parameters:
         model: torch.nn.Module
             The trained model for prediction.
@@ -85,7 +112,7 @@ def visualize_bbox(model: torch.nn.Module, image_path: str | Path, device: torch
             The device to run the model on (CPU or GPU).
         threshold: float
             Minimum score threshold for keeping predicted boxes.
-    '''
+    """
     image, boxes, scores = predict(
         model, image_path, device, threshold=threshold)
 
