@@ -26,12 +26,11 @@ from torchvision.transforms import v2
 from torchvision import tv_tensors
 from functools import partial
 from itertools import product
-from torchvision.models.detection import fasterrcnn_mobilenet_v3_large_fpn
-from torchvision.models.detection.faster_rcnn import FastRCNNPredictor
 
 
 from signature_detector.dataset_handling import (
-    SignatureDataset, AugmentedDataset, collate_fn, AntialiasedTransform,)
+    SignatureDataset, AugmentedDataset, collate_fn,)
+from signature_detector.model import initialize_model
 from signature_detector.training import train_one_epoch, validate
 from signature_detector.prediction import predict_on_directory
 from signature_detector.augmentation import (
@@ -133,51 +132,6 @@ def set_seed(seed: int) -> None:
     torch.manual_seed(seed)
     torch.cuda.manual_seed_all(seed)
 
-
-def initialize_model():
-    """ Creates a Faster R-CNN signature detector from COCO-pretrained weights.
-
-    The model uses a MobileNetV3-Large FPN backbone with the last 3 layers trainable,
-    and resizes images to a shorter side of 640 px and a longer side of at most 1280 px.
-    The box predictor is replaced with one for 2 classes (background and signature),
-    the NMS IoU threshold is set to 0.3, and the default resizing is replaced with
-    AntialiasedTransform.
-
-    Returns:
-        torch.nn.Module
-            The model, moved to DEVICE.
-    """
-    model = fasterrcnn_mobilenet_v3_large_fpn(
-        weights="DEFAULT",
-        min_size=640,
-        max_size=1280,
-        trainable_backbone_layers=3
-    )
-
-    in_features = (
-        model.roi_heads.box_predictor.cls_score.in_features
-    )
-
-    model.roi_heads.box_predictor = FastRCNNPredictor(
-        in_features, num_classes=2
-    )
-
-    model.roi_heads.nms_thresh = 0.3
-
-    old_transform = model.transform
-
-    model.transform = AntialiasedTransform(
-        min_size=old_transform.min_size,
-        max_size=old_transform.max_size,
-        image_mean=old_transform.image_mean,
-        image_std=old_transform.image_std,
-        size_divisible=old_transform.size_divisible
-    )
-
-
-    model.transform.train(model.training)
-
-    return model.to(DEVICE)
 
 def save_predictions(model, images_dir, output_path, threshold=0.5):
     """ Predicts signatures on all images in a directory and saves them to a JSON file.
@@ -301,7 +255,7 @@ def run_experiment(name, transforms, seed, train_dataset, val_dataset, results_d
         num_workers=4
     )
 
-    model = initialize_model()
+    model = initialize_model(DEVICE)
 
     optimizer = torch.optim.AdamW(
         model.parameters(),
