@@ -12,6 +12,7 @@ wheels/
 # data
 data/kaggle_dataset
 *.zip
+results/
 
 # network weights
 yolov8s/yolov8s.pt
