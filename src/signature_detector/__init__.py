@@ -1,7 +1,7 @@
-from .dataset_handling import SignatureDataset, AugmentedDataset, collate_fn
-from .augmentation import random_colorization, add_background_pattern, random_document_crop
-from .training import train_one_epoch, validate
+from .augmentation import add_background_pattern, random_colorization, random_document_crop
+from .dataset_handling import AugmentedDataset, SignatureDataset, collate_fn
 from .prediction import predict, predict_on_directory, visualize_bbox
+from .training import train_one_epoch, validate
 
 __all__ = [
     "SignatureDataset",
