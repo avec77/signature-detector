@@ -1,3 +1,9 @@
+""" Data augmentations that make training images look like real scanned documents.
+
+Includes random ink colors, patterned backgrounds and crops that keep
+bounding boxes consistent with the image.
+"""
+
 import torch
 from torchvision import tv_tensors
 from torchvision.transforms.v2 import functional as F
@@ -237,7 +243,7 @@ def colorize_signatures_blue(
         target: dict[str, torch.Tensor]
             Dictionary of ground-truth bounding boxes for given image.
         grays: bool
-            If true, the resulting image is transformed into shaes of gray.
+            If true, the resulting image is transformed into shades of gray.
 
     Returns:
         out: torch.Tensor

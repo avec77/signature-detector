@@ -1,3 +1,5 @@
+""" Datasets, the batch collate function and model input transforms for signature detection. """
+
 from collections.abc import Callable
 from pathlib import Path
 
@@ -12,7 +14,7 @@ from torchvision.transforms.functional import to_tensor
 
 
 class SignatureDataset(Dataset):
-    """ Class for storing dataset for detectection."""
+    """ Class for storing dataset for detection."""
 
     def __init__(self, images_dir: str | Path, labels_dir: str | Path) -> None:
         """ Initialization of the dataset.
@@ -199,7 +201,7 @@ def collate_fn(
 
 
 class AntialiasedTransform(GeneralizedRCNNTransform):
-    """ Resizes image using antialising. 
+    """ Resizes image using antialiasing.
         To be used instead of default transform of the network.
     """
 
@@ -252,6 +254,12 @@ class AntialiasedTransform(GeneralizedRCNNTransform):
         return image, target
 
 class PreprocessedTransform(AntialiasedTransform):
+    """ Antialiased model transform that preprocesses images before normalization.
+
+    To be used instead of the default transform of the network, so the same
+    preprocessing runs during both training and inference. Preprocessing is
+    applied at the original image resolution, before resizing.
+    """
 
     def __init__(
         self,
@@ -259,11 +267,33 @@ class PreprocessedTransform(AntialiasedTransform):
         preprocessing: Callable[[torch.Tensor], torch.Tensor] | None = None,
         **kwargs
     ) -> None:
+        """ Initializes the transform.
+
+        Parameters:
+            *args
+                Positional arguments passed to GeneralizedRCNNTransform
+                (min_size, max_size, image_mean, image_std).
+            preprocessing: Callable[[torch.Tensor], torch.Tensor] | None
+                Function applied to each image before normalization.
+                If None, images are only normalized.
+            **kwargs
+                Keyword arguments passed to GeneralizedRCNNTransform.
+        """
 
         super().__init__(*args, **kwargs)
         self.preprocessing = preprocessing
 
     def normalize(self, image: torch.Tensor) -> torch.Tensor:
+        """ Applies the preprocessing function, then normalizes the image.
+
+        Parameters:
+            image: torch.Tensor
+                RGB image with shape (3,H,W) and values in [0,1]
+
+        Returns:
+            torch.Tensor
+                Preprocessed image normalized with the transform's mean and std.
+        """
 
         if self.preprocessing is not None:
             image = self.preprocessing(image)
@@ -272,22 +302,50 @@ class PreprocessedTransform(AntialiasedTransform):
 
 
 class PreprocessedDataset(Dataset):
+    """ Dataset wrapper that applies a preprocessing function to every image.
+
+    Targets are returned unchanged, so the preprocessing must keep the image size.
+    """
 
     def __init__(
         self,
         dataset: Dataset,
         preprocessing: Callable[[torch.Tensor], torch.Tensor]
     ) -> None:
+        """ Initializes the preprocessed dataset.
+
+        Parameters:
+            dataset: Dataset
+                The dataset to wrap. Its items must be (image, target) pairs.
+            preprocessing: Callable[[torch.Tensor], torch.Tensor]
+                Function applied to each image.
+        """
 
         self.dataset = dataset
         self.preprocessing = preprocessing
 
     def __len__(self) -> int:
+        """ Returns the number of images in the dataset.
+
+        Returns:
+            int
+                Number of images in the wrapped dataset.
+        """
         return len(self.dataset)
 
     def __getitem__(
         self, idx: int
     ) -> tuple[torch.Tensor, dict[str, torch.Tensor]]:
+        """ Returns the preprocessed image and its target.
+
+        Parameters:
+            idx: int
+                Index of the image to retrieve.
+
+        Returns:
+            tuple[torch.Tensor, dict[str, torch.Tensor]]
+                Preprocessed image tensor and the unchanged target dictionary.
+        """
 
         image, target = self.dataset[idx]
 

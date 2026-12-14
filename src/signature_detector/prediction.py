@@ -1,3 +1,7 @@
+""" Inference helpers: image preprocessing, prediction on images or directories,
+and visualization of predicted bounding boxes.
+"""
+
 from pathlib import Path
 from _collections_abc import Callable
 
@@ -19,7 +23,7 @@ def preprocess(image: torch.Tensor,
     kernel_size: int = 5) -> torch.Tensor:
     """ Preprocesses input image for inference.
         intense color extraction ->
-        -> background supression ->
+        -> background suppression ->
         -> sharpening ->
         -> denoising
 
@@ -28,10 +32,10 @@ def preprocess(image: torch.Tensor,
             The image to be preprocessed.
         color_w: float
             Weight of color in intense color extraction.
-        dakness_w: float
-            Weight of  darkness in intense color extraction.
+        darkness_w: float
+            Weight of darkness in intense color extraction.
         bckg_treshold: float
-            Sthrength with which to supress lighter background color.
+            Strength with which to suppress lighter background color.
         sigma: float
             Std of Gaussian blur for unsharp masking.
         strength: float

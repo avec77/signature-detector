@@ -1,3 +1,9 @@
+""" Signature detection in scanned documents.
+
+Provides datasets, data augmentations, training and validation loops,
+and prediction helpers for torchvision detection models.
+"""
+
 from .augmentation import add_background_pattern, random_colorization, random_document_crop
 from .dataset_handling import AugmentedDataset, SignatureDataset, collate_fn
 from .prediction import predict, predict_on_directory, visualize_bbox

@@ -1,3 +1,5 @@
+""" Training and validation loops for torchvision detection models. """
+
 import torch
 from torchmetrics.detection.mean_ap import MeanAveragePrecision
 
