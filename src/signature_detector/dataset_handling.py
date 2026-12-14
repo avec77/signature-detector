@@ -250,3 +250,47 @@ class AntialiasedTransform(GeneralizedRCNNTransform):
             )
 
         return image, target
+
+class PreprocessedTransform(AntialiasedTransform):
+
+    def __init__(
+        self,
+        *args,
+        preprocessing: Callable[[torch.Tensor], torch.Tensor] | None = None,
+        **kwargs
+    ) -> None:
+
+        super().__init__(*args, **kwargs)
+        self.preprocessing = preprocessing
+
+    def normalize(self, image: torch.Tensor) -> torch.Tensor:
+
+        if self.preprocessing is not None:
+            image = self.preprocessing(image)
+
+        return super().normalize(image)
+
+
+class PreprocessedDataset(Dataset):
+
+    def __init__(
+        self,
+        dataset: Dataset,
+        preprocessing: Callable[[torch.Tensor], torch.Tensor]
+    ) -> None:
+
+        self.dataset = dataset
+        self.preprocessing = preprocessing
+
+    def __len__(self) -> int:
+        return len(self.dataset)
+
+    def __getitem__(
+        self, idx: int
+    ) -> tuple[torch.Tensor, dict[str, torch.Tensor]]:
+
+        image, target = self.dataset[idx]
+
+        image = self.preprocessing(image)
+
+        return image, target

@@ -1,4 +1,5 @@
 from pathlib import Path
+from _collections_abc import Callable
 
 import matplotlib.pyplot as plt
 import torch
@@ -6,6 +7,49 @@ from PIL import Image
 from torchvision.transforms.functional import to_tensor
 from torchvision.utils import draw_bounding_boxes
 
+from signature_detector.preprocessing import (
+    extract_intense_colors, suppress_background,
+    sharpen, guided_filter
+)
+
+def preprocess(image: torch.Tensor, 
+    color_w: float = 1.5, darkness_w: float = 1.35, 
+    bckg_treshold: float = 0.3,
+    sigma: float = 1.5, strength: float = 2.0,
+    kernel_size: int = 5) -> torch.Tensor:
+    """ Preprocesses input image for inference.
+        intense color extraction ->
+        -> background supression ->
+        -> sharpening ->
+        -> denoising
+
+    Parameters:
+        image: torch.Tensor
+            The image to be preprocessed.
+        color_w: float
+            Weight of color in intense color extraction.
+        dakness_w: float
+            Weight of  darkness in intense color extraction.
+        bckg_treshold: float
+            Sthrength with which to supress lighter background color.
+        sigma: float
+            Std of Gaussian blur for unsharp masking.
+        strength: float
+            Strength of unsharp masking.
+        kernel_size: int
+            Size of filter for guided_filter denoising.
+
+    Returns:
+        image: torch.Tensor
+            preprocessed image.
+    """
+    
+    image = extract_intense_colors(image, color_weight = color_w, darkness_weight = darkness_w)
+    image = suppress_background(image, threshold=bckg_treshold)
+    image = sharpen(image, sigma = sigma, strength = strength)
+    image = guided_filter(image, kernel_size=kernel_size)
+
+    return image
 
 @torch.inference_mode()
 def predict(
@@ -13,6 +57,7 @@ def predict(
     image_path: str | Path,
     device: torch.device,
     threshold: float = 0.5,
+    preprocess_f: Callable[[torch.Tensor], torch.Tensor] | None = None,
 ) -> tuple[torch.Tensor, torch.Tensor, torch.Tensor]:
     """
     Predicts bounding boxes and scores for a single image using the provided model.
@@ -26,6 +71,8 @@ def predict(
             The device to run the model on (CPU or GPU).
         threshold: float
             Minimum score threshold for keeping predicted boxes.
+        preprocess_f: Callable[[torch.Tensor], torch.Tensor]
+            Preprocessing function.
 
     Returns:
         image: torch.Tensor
@@ -37,17 +84,22 @@ def predict(
     """
     model.eval()
 
-    image = Image.open(image_path).convert("RGB")
-    image = to_tensor(image)
+    with Image.open(image_path) as img:
+        image = to_tensor(img.convert("RGB"))
 
-    prediction = model([image.to(device)])[0]
+    image = image.to(device)
+
+    if preprocess_f is not None:
+        image = preprocess_f(image)
+
+    prediction = model([image])[0]
 
     keep = prediction["scores"] >= threshold
 
     boxes = prediction["boxes"][keep].cpu()
     scores = prediction["scores"][keep].cpu()
 
-    return image, boxes, scores
+    return image.cpu(), boxes, scores
 
 
 def predict_on_directory(
@@ -55,6 +107,7 @@ def predict_on_directory(
     images_dir: str | Path,
     device: torch.device,
     threshold: float = 0.5,
+    preprocess_f: Callable[[torch.Tensor], torch.Tensor] | None = None,
 ) -> dict[str, dict[str, torch.Tensor]]:
     """ 
     Predicts bounding boxes and scores for all images in a directory using the provided model.
@@ -68,6 +121,9 @@ def predict_on_directory(
             The device to run the model on (CPU or GPU).
         threshold: float
             Minimum score threshold for keeping predicted boxes.
+        preprocess_f: Callable[[torch.Tensor], torch.Tensor]
+            Preprocessing function.
+
     Returns:
         dict[str, dict[str, torch.Tensor]]
             A dictionary where keys are image file names and values are dictionaries containing
@@ -83,7 +139,7 @@ def predict_on_directory(
             continue
 
         _, boxes, scores = predict(
-            model, path, device, threshold=threshold
+            model, path, device, threshold=threshold, preprocess_f=preprocess_f
         )
 
         predictions[path.name] = {
@@ -99,6 +155,7 @@ def visualize_bbox(
     image_path: str | Path,
     device: torch.device,
     threshold: float = 0.5,
+    preprocess_f: Callable[[torch.Tensor], torch.Tensor] | None = None,
 ) -> None:
     """ 
     Predicts and visualizes bounding boxes on a single image using the provided model.
@@ -112,9 +169,11 @@ def visualize_bbox(
             The device to run the model on (CPU or GPU).
         threshold: float
             Minimum score threshold for keeping predicted boxes.
+        preprocess_f: Callable[[torch.Tensor], torch.Tensor]
+            Preprocessing function.
     """
     image, boxes, scores = predict(
-        model, image_path, device, threshold=threshold)
+        model, image_path, device, threshold=threshold, preprocess_f=preprocess_f)
 
     annotated = draw_bounding_boxes(
         (image * 255).to(torch.uint8),

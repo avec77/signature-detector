@@ -40,7 +40,7 @@ def random_colorization(image: torch.Tensor, blue_probability: float = 0.5) -> t
     return gray * bg + (1 - gray) * fg
 
 
-def make_background_pattern(height: int, width: int) -> torch.Tensor:
+def make_background_pattern(height: int, width: int, grays: bool = False) -> torch.Tensor:
     """ Creates patterned background for given width and height.
 
     Parameters:
@@ -48,6 +48,8 @@ def make_background_pattern(height: int, width: int) -> torch.Tensor:
             Height of the background
         width: int
             Width of the background
+        grays: bool
+            If true, the pattern is created in shades of gray.
 
     Returns:
         torch.Tensor
@@ -80,8 +82,13 @@ def make_background_pattern(height: int, width: int) -> torch.Tensor:
         p = 0.5 + 0.5 * torch.sin(freq * (xx + yy) + phase)
 
     # choose two light RGB colors for the background
-    c1 = torch.empty(3).uniform_(0.7, 1.0).view(3, 1, 1)
-    c2 = torch.empty(3).uniform_(0.7, 1.0).view(3, 1, 1)
+    if grays:
+        # Choose two light shades of gray
+        c1 = torch.empty(1).uniform_(0.7, 1.0).expand(3).view(3, 1, 1)
+        c2 = torch.empty(1).uniform_(0.7, 1.0).expand(3).view(3, 1, 1)
+    else:
+        c1 = torch.empty(3).uniform_(0.7, 1.0).view(3, 1, 1)
+        c2 = torch.empty(3).uniform_(0.7, 1.0).view(3, 1, 1)
 
     p = p.unsqueeze(0)  # (1,H,W)
 
@@ -89,12 +96,14 @@ def make_background_pattern(height: int, width: int) -> torch.Tensor:
     return bg
 
 
-def add_background_pattern(image: torch.Tensor) -> torch.Tensor:
+def add_background_pattern(image: torch.Tensor, grays: bool = False) -> torch.Tensor:
     """ Adds a patterned background to the image.
 
     Parameters:
         image: torch.Tensor
             RGB image with shape (3,H,W) and values in [0,1]
+        grays: bool
+            If true, the pattern is created in shades of gray.
 
     Returns:
         torch.Tensor
@@ -104,13 +113,17 @@ def add_background_pattern(image: torch.Tensor) -> torch.Tensor:
     gray = image.mean(dim=0, keepdim=True)   # (1,H,W)
 
     height, width = gray.shape[-2:]
-    bg = make_background_pattern(height, width)
+    bg = make_background_pattern(height, width, grays = grays)
 
     # soft ink mask
     mask = 1 - gray   # 1 = ink, 0 = background
 
     # dark foreground color
-    fg = torch.empty(3).uniform_(0.0, 0.2).view(3, 1, 1)
+    if grays:
+        # Dark grayscale foreground
+        fg = torch.empty(1).uniform_(0.0, 0.2).expand(3).view(3, 1, 1)
+    else:
+        fg = torch.empty(3).uniform_(0.0, 0.2).view(3, 1, 1)
 
     out = (1 - mask) * bg + mask * fg
 
@@ -212,10 +225,25 @@ def random_document_crop(
 def colorize_signatures_blue(
     image: torch.Tensor,
     target: dict[str, torch.Tensor],
-) -> tuple[tv_tensors.Image, dict[str, torch.Tensor]]:
+    grays: bool = False
+) -> tuple[torch.Tensor, dict[str, torch.Tensor]]:
     """
     Colorize the whole document with dark ink on a light background,
     then recolor the contents inside signature bounding boxes to blue ink.
+
+    Parameters:
+        image: torch.Tensor
+            Input image which should be colorized.
+        target: dict[str, torch.Tensor]
+            Dictionary of ground-truth bounding boxes for given image.
+        grays: bool
+            If true, the resulting image is transformed into shaes of gray.
+
+    Returns:
+        out: torch.Tensor
+            Image with colored signatures.
+        target: dict[str, torch.Tensor]
+            Dictionary of bounding boxes.
     """
 
     # grayscale mixing map: 0 = black, 1 = white
@@ -253,4 +281,7 @@ def colorize_signatures_blue(
         patch = gray[:, y1:y2, x1:x2]
         out[:, y1:y2, x1:x2] = patch * bg + (1 - patch) * fg_blue
 
-    return tv_tensors.Image(out), target
+    if grays:
+        out = out.mean(dim=0, keepdim=True).repeat(3, 1, 1)
+
+    return out, target
