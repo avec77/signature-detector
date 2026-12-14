@@ -9,11 +9,16 @@ authors = [
 requires-python = ">=3.12"
 dependencies = [
     "huggingface-hub>=2.6.0",
+    "ipykernel>=7.4.0",
     "matplotlib>=3.11.2",
     "numpy>=2.5.5",
+    "pandas>=3.1.2",
     "pillow>=13.0.0",
+    "pycocotools>=2.0.11",
     "supervision>=0.33.0",
     "torch>=2.15.0",
+    "torchmetrics>=1.9.0",
+    "torchvision>=0.29.2",
     "ultralytics>=8.4.230",
 ]
 
