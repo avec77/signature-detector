@@ -11,30 +11,24 @@ The trained weights are in `final_model.pt`.
 ## Requirements
 
 - Python 3.12 or newer
-- [uv](https://docs.astral.sh/uv/)
 - Optional: a CUDA GPU, used automatically when PyTorch finds one. Detection also runs fine on a CPU.
 
-Install the dependencies and the `signature_detector` package into `.venv`:
+From the project root, create a virtual environment and install the pinned dependencies
+and the `signature_detector` package into it:
 
 ```bash
-uv sync
-```
-
-Then run the scripts with `uv run python ...`, or activate `.venv` first.
-
-Without uv, install the same pinned versions with pip into a Python 3.12+ environment:
-
-```bash
+python -m venv .venv
+source .venv/bin/activate        # on Windows: .venv\Scripts\activate
 pip install -r requirements.txt
 ```
+(You can also use `uv`.)
 
-`requirements.txt` is generated from `uv.lock`. After changing the dependencies, regenerate it with
-`uv export --format requirements-txt --no-hashes -o requirements.txt`.
+Run all the commands below with this environment activated.
 
 ## Detection
 
 ```bash
-uv run python detect_signatures.py data/dataset/signatures scan.jpg -o predictions.json
+python detect_signatures.py data/dataset/signatures scan.jpg -o predictions.json
 ```
 
 Inputs can be image files and directories. From a directory, all `.jpg`, `.jpeg`, `.png`,
@@ -74,7 +68,7 @@ Nothing is downloaded: the model is built without pretrained weights and
 
 Download `archive.zip` from the Kaggle dataset into `data/` and extract it to
 `data/kaggle_dataset`. Then split its images into training and validation folders by
-their ground truth, once, from the project root (e.g. in `uv run python`):
+their ground truth, once, by running this in Python from the project root:
 
 ```python
 from pathlib import Path
@@ -103,7 +97,7 @@ The images in `data/dataset/signatures` (with signatures) and `data/dataset/back
 ### Training
 
 ```bash
-uv run python run_finetuning.py --batch-size 8 16 --lr 1e-4 3e-4 --seed 1 2
+python run_finetuning.py --batch-size 8 16 --lr 1e-4 3e-4 --seed 1 2
 ```
 
 One experiment is run for every combination of batch size, learning rate and weight
