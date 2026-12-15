@@ -64,19 +64,40 @@ The model is loaded with `final_model.pt` weights.
 
 ### Data
 
-Download `archive.zip` from the Kaggle dataset into `data/` and extract it to
-`data/kaggle_dataset`. Then split its images into training and validation folders by
-their ground truth, once, by running this in Python from the project root:
+Download the Kaggle dataset as `data/archive.zip`, which needs no Kaggle account, and
+extract it to `data/kaggle_dataset`. Then split its images into training and validation
+folders by their ground truth. Run the commands once, from the project root.
 
-```python
-from pathlib import Path
+On Linux or macOS:
 
-images = Path("data/kaggle_dataset/images")
-for split in ("Train", "Test"):
-    (images / f"{split}Images").mkdir(exist_ok=True)
-    for label in (images / f"{split}GroundTruth").glob("*.txt"):
-        image = images / f"{label.stem}.tif"
-        image.rename(images / f"{split}Images" / image.name)
+```bash
+curl -L -o data/archive.zip https://www.kaggle.com/api/v1/datasets/download/mohamedadlyi/signature-detection-dataset
+mkdir -p data/kaggle_dataset
+unzip data/archive.zip -d data/kaggle_dataset
+
+images=data/kaggle_dataset/images
+for split in Train Test; do
+  mkdir -p "$images/${split}Images"
+  for label in "$images/${split}GroundTruth"/*.txt; do
+    mv "$images/$(basename "$label" .txt).tif" "$images/${split}Images/"
+  done
+done
+```
+
+On Windows, in PowerShell (`curl.exe`, because `curl` there is a different command):
+
+```powershell
+curl.exe -L -o data/archive.zip https://www.kaggle.com/api/v1/datasets/download/mohamedadlyi/signature-detection-dataset
+mkdir data/kaggle_dataset
+tar -xf data/archive.zip -C data/kaggle_dataset
+
+$images = "data/kaggle_dataset/images"
+foreach ($split in "Train", "Test") {
+    New-Item -ItemType Directory -Force "$images/${split}Images" | Out-Null
+    foreach ($label in Get-ChildItem "$images/${split}GroundTruth/*.txt") {
+        Move-Item "$images/$($label.BaseName).tif" "$images/${split}Images/"
+    }
+}
 ```
 
 This gives:
