@@ -28,7 +28,7 @@ Run all the commands below with this environment activated.
 ## Detection
 
 ```bash
-python detect_signatures.py data/dataset/signatures scan.jpg -o predictions.json
+python detect_signatures.py data/dataset/signatures -o predictions.json
 ```
 
 Inputs can be image files and directories. From a directory, all `.jpg`, `.jpeg`, `.png`,
