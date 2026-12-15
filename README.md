@@ -52,15 +52,13 @@ How it works:
 
 1. Every image is preprocessed by `preprocess` in `prediction.py`: strongly colored and
    dark pixels become dark ink on a white background, light background is removed, and
-   the result is sharpened and denoised. This brings photos and colored documents closer
-   to the scanned documents the model was trained on.
-2. The model resizes the image so that its shorter side is 640 px and its longer side at
-   most 1280 px, with antialiasing.
+   the result is sharpened and denoised. 
+2. The model admits any image size: it resizes the image so that its shorter side is 
+   640 px and its longer side at most 1280 px, with antialiasing.
 3. Signatures are detected, overlapping boxes are reduced by non-maximum suppression
    (IoU 0.3), and the boxes are mapped back to the original image.
 
-Nothing is downloaded: the model is built without pretrained weights and
-`final_model.pt` is loaded into it.
+The model is loaded with `final_model.pt` weights.
 
 ## Fine-tuning
 
@@ -117,9 +115,10 @@ Every run:
 
 1. Starts from COCO-pretrained weights, downloaded on first use (74 MB).
 2. Trains with AdamW on every training image once as it is and twice augmented. The
-   augmentations imitate other documents and photos: rotation by 90, 180 or 270° (30 %),
-   a patterned background or recolored ink with lighter signatures (50 %), zooming out up
-   to 2× on a white canvas (75 %), blur (30 %) and JPEG compression (30 %).
+   augmentations imitate other documents and photos. Each one is applied independently
+   with a 50 % chance, so an image can get any combination: rotation by 90, 180 or 270°,
+   a patterned background or recolored ink with lighter signatures, zooming out up to 2×
+   on a white canvas, blur, and JPEG compression.
 3. Computes the validation mAP after every epoch and keeps the weights of the best epoch.
 4. Detects signatures with the best weights in `data/dataset/signatures` and
    `data/dataset/background`.
